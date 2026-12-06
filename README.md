@@ -12,7 +12,30 @@ Local Review uses the built-in **Source Control** diff and **Comments** panel. I
 
 ## Install in VS Code
 
-You need VS Code 1.96 or later, Git, Node.js 22 or later, and the Codex CLI. Sign in to Codex and install the official `openai.chatgpt` extension if you want to use the sidebar. Run setup as the user who runs VS Code on the workspace host. In a Remote SSH, WSL, dev-container, or code-server window, use that remote workspace host and its Codex configuration.
+On macOS, Linux, or WSL, run this in the target editor's workspace terminal as the user who runs VS Code and Codex. For Remote SSH, a dev container, or code-server, run it on that workspace host. You need VS Code 1.96 or later (or an equivalent Insiders or code-server build), Git, Node.js 22 or later, `curl`, and `unzip`.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/SchSeba/comment-vs-extention/main/scripts/install.sh | sh
+```
+
+The URL becomes available when the installer lands on `main`. It uses the [latest published GitHub release](https://github.com/SchSeba/comment-vs-extention/releases/latest), so the installer itself needs no new release. It verifies the VSIX against the release's SHA-256 checksum, installs it into the selected editor, checks the installed MCP server over stdio, and registers it with Codex. Use a current Codex CLI. If it is missing and npm is available, the installer installs `@openai/codex` under `~/.local`.
+
+The installer selects the remote VS Code CLI in a connected workspace terminal or the only supported CLI on `PATH`. If you have multiple editions or a custom desktop profile, choose the target explicitly.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/SchSeba/comment-vs-extention/main/scripts/install.sh |
+  sh -s -- --editor code-insiders --profile 'My Profile'
+```
+
+For code-server, use `--editor code-server` and match the running instance's `--user-data-dir`, `--extensions-dir`, or `--config` when customized. VS Code desktop also accepts `--user-data-dir` and `--extensions-dir`. Set `CODEX_HOME` in the target terminal before running the command if your Codex session uses a custom location. Both the workspace extension and Codex need that same setting. You can use `--version X.Y.Z` to install a specific compatible published release from 0.2.0 onward.
+
+Rerun the command to upgrade. It updates copies of the shipped shortcuts that it previously installed and that you haven't edited. It preserves existing user shortcuts of the same name and recognizes shortcuts already installed under `$CODEX_HOME/skills` by the test image. An unrelated or disabled MCP entry named `local-review` needs your review before setup can continue.
+
+Sign in to Codex if prompted. For the sidebar, install and sign in to the official `openai.chatgpt` extension in the target editor. Run **Developer: Reload Window**, then start Codex in the worktree or resume your existing session to load the tools. Use `/mcp` and `/skills` to check the setup.
+
+### Manual installation
+
+Use these steps for a local build, a PR artifact, native Windows, or an editor that needs the Extensions UI. Install the Codex CLI and sign in on the workspace host.
 
 Use the [latest released VSIX](https://github.com/SchSeba/comment-vs-extention/releases/latest/download/local-review.vsix), or download the VSIX from a successful [PR validation run](https://github.com/SchSeba/comment-vs-extention/actions/workflows/ci.yml) for a test build. GitHub requires sign-in to download workflow artifacts. You can also build the package from this checkout.
 
@@ -29,11 +52,11 @@ Use the [latest released VSIX](https://github.com/SchSeba/comment-vs-extention/r
 4. From the target workspace host, register the tools. Substitute the absolute paths to Node and the newly installed extension's `mcp.cjs`. The same registration serves the Codex CLI and sidebar.
 
    ```sh
-   codex mcp add local-review -- "/absolute/path/to/node" "/absolute/path/to/mcp.cjs"
+   codex mcp add local-review --env CODEX_HOME="/absolute/path/to/codex-home" -- "/absolute/path/to/node" "/absolute/path/to/mcp.cjs"
    codex mcp get local-review
    ```
 
-   On Windows, quote paths containing spaces. If `local-review` is already registered, check that its command resolves to the newly installed extension, including any symlink such as `/opt/local-review-mcp.cjs`. Update the registration or symlink when it points to an older version. Both the VS Code workspace extension and Codex must use the same `CODEX_HOME`.
+   Use the Codex home for the target session (usually `~/.codex`). On Windows, quote paths containing spaces. If `local-review` is already registered, check that its command resolves to the newly installed extension, including any symlink such as `/opt/local-review-mcp.cjs`. Update the registration or symlink when it points to an older version. Both the VS Code workspace extension and Codex must use the same `CODEX_HOME`.
 5. For the Codex shortcuts, copy the folders under the installed extension's `skills/` to `~/.agents/skills/` on the workspace host. When upgrading, update copies you installed from Local Review and preserve user-authored edits. The Podman test image seeds missing shortcuts at startup.
 6. Run **Developer: Reload Window** in VS Code. Start Codex or use `codex resume` from the worktree and select your existing session. After upgrading, resume the session to load the updated MCP server. Use `/mcp` in Codex to check for `local-review`.
 
@@ -124,6 +147,6 @@ Point a Codex CLI session at this checkout or give it the path to this README an
 1. Identify the existing VS Code window's edition, profile, workspace host, and user. For a container or remote window, use its terminal or remote execution. For the Podman test IDE, use `podman cp` to copy the VSIX into the running container and `podman exec` to run setup as its default user. If multiple windows or profiles make the destination ambiguous, ask which to use.
 2. Use a supplied VSIX from this project or build one with `npm ci`, `npm test`, and `npm run package` from the checkout. Install it with the CLI for the already-running editor and pass its profile or custom directories when needed. Keep the current workspace open. If the user wants the sidebar, check for the official `openai.chatgpt` extension and install it if missing. If installation requires an editor action, ask the user to run **Extensions: Install from VSIX…** in the target window.
 3. Locate `local-review.local-review` in the target editor's extension host and verify the installed version, `mcp.cjs`, and Node executable on that host. Check `codex mcp get local-review` under the same user and `CODEX_HOME` as the target Codex. Resolve the MCP entry point, including the Podman image's `/opt/local-review-mcp.cjs` symlink, and update it if it points to an older version. If the name belongs to an unrelated server, ask before replacing it. Preserve the user's login, other MCP servers, and approval settings.
-4. Install the three shortcut folders from the VSIX into `~/.agents/skills/` on the target host. For the Podman test image, use `$CODEX_HOME/skills/` so they persist with the Codex volume. Keep one copy of each and preserve user-authored shortcuts of the same name.
+4. Install the shortcut folders shipped in the VSIX into `~/.agents/skills/` on the target host. For the Podman test image, use `$CODEX_HOME/skills/` so they persist with the Codex volume. Keep one copy of each and preserve user-authored shortcuts of the same name.
 5. Verify the extension with the target editor's `--list-extensions --show-versions` and the server with `codex mcp get local-review`. Connect over stdio and check that the MCP server reports the same version as the VSIX and that its tools accept `scope`. Check the installed shortcut paths and sign-in with `codex login status`. Ask the user to sign in if needed.
 6. Report the target and verified version. If the editor still needs to load the extension, ask the user to run **Developer: Reload Window**. After upgrading, ask them to resume the same Codex conversation if it lacks the new MCP tools or shortcuts.
