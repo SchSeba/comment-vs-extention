@@ -53,3 +53,11 @@ The stdio MCP suite passed all 17 tests on Node.js 22.17.0. In a thread with two
 ## First-round review context
 
 On Node.js 22.17.0 and Git 2.55.0, all 18 automated tests passed. The new test inspected the MCP initialization instructions over stdio, the generated clipboard prompt, and the bundled shortcut source. It checked that each requests a full diff and a chat explanation before comment handling, asks about unresolved intent, and reuses context on later rounds. The VSIX passed archive and contents verification. Signed-in CLI and sidebar behavior for this instruction change remains untested.
+
+## One-command installer
+
+On Fedora 44, code-server 4.141.0 (VS Code 1.141.0), Codex CLI 0.172.0, Node.js 22.23.1, and Git 2.56.1, the stdin installer downloaded the published 0.2.0 VSIX and checksum over HTTPS. A disposable code-server profile upgraded a checksum-verified 0.1.3 installation using a custom config file and extension and data directories containing spaces. The rerun kept the Codex config byte-for-byte and preserved an edited shortcut. Migration preserved an unrelated MCP entry, the approval policy, a per-server timeout, and the config file mode. A second Codex home verified fresh registration without an existing config. When a Codex CLI bug produced invalid TOML for a fixture's inline table, the installer stopped and preserved the original config exactly.
+
+The editor listed `local-review.local-review@0.2.0` and `codex mcp get local-review` reported the enabled launcher. A stdio client launched the registered command, checked the MCP server version and `scope` schema, and called `list_pending_comments` in a disposable Git worktree. The Codex app server listed all three shortcuts from the published release. Automated fixtures also cover the desktop profile flags, code-server CLI selection, checksum rejection, Codex bootstrapping, and shortcut upgrades. The current checkout's VSIX passed archive and content verification with its five shortcuts.
+
+These installer checks used no signed-in model turn or sidebar session. Desktop VS Code, Insiders, macOS, WSL, and VS Code Remote SSH and container windows were not exercised with live clients in this run.
